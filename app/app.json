@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Pocket Spend",
+    "slug": "pocket-spend",
+    "version": "3.0.0",
+    "orientation": "portrait",
+    "scheme": "pocketspend",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.pocketspend",
+      "permissions": ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"],
+      "allowBackup": false
+    },
+    "plugins": ["expo-secure-store"],
+    "extra": {
+      "solanaCluster": "devnet",
+      "backendBaseUrl": "http://10.0.2.2:8787"
+    }
+  }
+}

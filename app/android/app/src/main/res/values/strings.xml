@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Add to android:label reference; placeholder string resource -->
+<resources>
+    <string name="app_name">Pocket Spend</string>
+</resources>

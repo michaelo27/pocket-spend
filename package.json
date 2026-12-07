@@ -1,0 +1,12 @@
+{
+  "name": "pocket-spend",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Pocket Spend — Your crypto spending balance, protected. (Solana Mobile)",
+  "scripts": {
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:test": "npm --prefix backend test",
+    "backend:build": "npm --prefix backend run build"
+  },
+  "engines": { "node": ">=20" }
+}

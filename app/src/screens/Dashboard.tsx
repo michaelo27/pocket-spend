@@ -1,0 +1,119 @@
+/**
+ * Dashboard (§3F). Top→bottom: header, hero card, action row,
+ * alerts strip, holdings, recent activity, footer attribution.
+ * Fiat-first, hide-chain, privacy by default.
+ */
+
+import { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { valuationClient, monitorClient } from '../lib/api';
+import type { WidgetSnapshot } from '../lib/types';
+
+interface Holding { mint: string; symbol?: string; units: number; valueFiat: string | null; priced: boolean; quarantined: boolean; frozen: boolean }
+
+export function Dashboard({ walletAddress, fiat = 'USD' }: { walletAddress: string | null; fiat?: string }) {
+  const [total, setTotal] = useState<string | null>(null);
+  const [available, setAvailable] = useState<string | null>(null);
+  const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [alerts, setAlerts] = useState<{ id: string; title: string }[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    if (!walletAddress) return;
+    try {
+      setError(null);
+      // Holdings come from on-chain reads (template wiring); valuation via proxy.
+      const v = (await valuationClient.value(fiat, [])) as { totalFiat: string; availableFiat: string; holdings: Holding[] };
+      setTotal(v.totalFiat);
+      setAvailable(v.availableFiat);
+      setHoldings(v.holdings ?? []);
+      const a = (await monitorClient.alerts(walletAddress)) as { id: string; title: string }[];
+      setAlerts(Array.isArray(a) ? a : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load. Check connection and retry.');
+    }
+  };
+
+  useEffect(() => { void load(); }, [walletAddress, fiat]);
+
+  const money = (v: string | null) => (hidden || v == null ? '••••' : `${fiat === 'NGN' ? '₦' : fiat === 'EUR' ? '€' : '$'}${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+
+  return (
+    <ScrollView
+      style={styles.root}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+    >
+      <View style={styles.header}>
+        <Text style={styles.addr}>{walletAddress ? `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}` : 'Not connected'}</Text>
+        <Text style={styles.devnet}>DEVNET</Text>
+        <TouchableOpacity onPress={() => setHidden(!hidden)} accessibilityLabel="Toggle hide balance">
+          <Text style={styles.eye}>{hidden ? '👁‍🗨' : '👁'}</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.hero}>
+        <Text style={styles.heroTotal}>{money(total)}</Text>
+        <Text style={styles.heroAvail}>Available to spend: {money(available)}</Text>
+        <Text style={styles.updated}>Updated just now · Data by CoinGecko</Text>
+      </View>
+
+      <View style={styles.actions}>
+        <Text style={styles.action}>Pay</Text>
+        <Text style={styles.action}>Request</Text>
+        <Text style={styles.action}>Refresh</Text>
+      </View>
+
+      {alerts.length > 0 && (
+        <View style={styles.alertStrip}>
+          <Text style={styles.alertText}>⚠ {alerts.length} alert{alerts.length > 1 ? 's' : ''} — {alerts[0].title}</Text>
+        </View>
+      )}
+
+      {error && <Text style={styles.error}>{error}</Text>}
+
+      <Text style={styles.section}>Holdings</Text>
+      {holdings.length === 0 && <Text style={styles.empty}>Receive tokens to get started</Text>}
+      {holdings.map((h) => (
+        <View key={h.mint} style={styles.row}>
+          <Text style={styles.sym}>{h.symbol ?? h.mint.slice(0, 4)}</Text>
+          <Text style={styles.bal}>{h.units.toFixed(4)}</Text>
+          <Text style={styles.val}>{money(h.valueFiat)}</Text>
+          {h.quarantined && <Text style={styles.badge}>Quarantined</Text>}
+          {!h.priced && <Text style={styles.badge}>No price</Text>}
+        </View>
+      ))}
+
+      <Text style={styles.section}>Recent activity</Text>
+      <Text style={styles.empty}>No activity yet</Text>
+
+      <Text style={styles.footer}>Data by CoinGecko · Pocket Spend security checks are heuristics, not a security audit.</Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#0b1220', padding: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  addr: { color: '#f9fafb', fontWeight: '600' },
+  devnet: { color: '#f59e0b', borderWidth: 1, borderColor: '#f59e0b', borderRadius: 6, paddingHorizontal: 6, fontSize: 11, fontWeight: '700' },
+  eye: { fontSize: 20, marginLeft: 'auto' },
+  hero: { backgroundColor: '#111827', borderRadius: 16, padding: 20, marginBottom: 12 },
+  heroTotal: { color: '#f9fafb', fontSize: 44, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  heroAvail: { color: '#d1d5db', fontSize: 15, marginTop: 4 },
+  updated: { color: '#9ca3af', fontSize: 12, marginTop: 8 },
+  actions: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  action: { backgroundColor: '#1f2937', color: '#f9fafb', padding: 14, borderRadius: 12, fontWeight: '700', minWidth: 90, textAlign: 'center' },
+  alertStrip: { backgroundColor: '#451a03', borderRadius: 12, padding: 12, marginBottom: 12 },
+  alertText: { color: '#fdba74', fontWeight: '600' },
+  error: { color: '#fca5a5', marginBottom: 8 },
+  section: { color: '#f9fafb', fontWeight: '700', fontSize: 17, marginTop: 12, marginBottom: 6 },
+  empty: { color: '#9ca3af', fontSize: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#1f2937' },
+  sym: { color: '#f9fafb', fontWeight: '700', width: 70 },
+  bal: { color: '#d1d5db', flex: 1, fontVariant: ['tabular-nums'] },
+  val: { color: '#f9fafb', fontWeight: '600', fontVariant: ['tabular-nums'] },
+  badge: { color: '#fbbf24', fontSize: 11, borderWidth: 1, borderColor: '#fbbf24', borderRadius: 6, paddingHorizontal: 5 },
+  footer: { color: '#6b7280', fontSize: 11, marginTop: 20, textAlign: 'center' },
+});

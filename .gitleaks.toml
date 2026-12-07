@@ -1,0 +1,6 @@
+# Secret scanning (§9.1). Run: gitleaks detect --source .
+[extend]
+useDefault = true
+[allowlist]
+description = "Example placeholders only"
+paths = [".env.example", "README.md", "docs/"]
