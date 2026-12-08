@@ -70,6 +70,8 @@ cd app && npm install && npm run typecheck
 
 Install **Fake Wallet** on the emulator/device for the primary test loop. Create a **devnet-only** wallet — never use a mainnet seed phrase. Airdrop devnet SOL.
 
+**Full step-by-step local runbook (install → build → run → test → troubleshoot): [`docs/LOCAL_DEV.md`](docs/LOCAL_DEV.md)**
+
 ### Fixture mode (Guardian demo without mainnet data)
 
 ```bash
