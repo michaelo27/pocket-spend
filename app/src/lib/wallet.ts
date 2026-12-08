@@ -1,42 +1,51 @@
 /**
- * MWA wallet client (§5.7, §3E).
- * ⚠️ VERIFY current MWA method names at install time (signAndSendTransactions
- * vs signTransactions) against the installed @solana-mobile/wallet-adapter.
- * Auth token → expo-secure-store (Keystore). Address/name → AsyncStorage.
- * Private keys NEVER enter the app.
+ * Wallet adapter (template + standalone).
+ *
+ * Inside the Solana Mobile template, `src/app/spend/index.tsx` registers:
+ *   - addressProvider ← useMobileWallet().account.address
+ *   - disconnect      ← useMobileWallet().disconnect
+ *   - signExecutor    ← builds the kit message and sends it through the wallet
+ *
+ * Outside the template (standalone type-check), every method throws with a
+ * clear message. Signing still flows ONLY through SigningGateway.
  */
 
-import * as SecureStore from 'expo-secure-store';
-
-const AUTH_KEY = 'mwa_auth_token';
+let addressProvider: (() => string | null) | null = null;
+let disconnectFn: (() => Promise<void>) | null = null;
+let signExecutor: ((mwaPayload: unknown) => Promise<string>) | null = null;
 
 export const walletClient = {
-  async getStoredAuthToken(): Promise<string | null> {
-    return SecureStore.getItemAsync(AUTH_KEY);
+  /** Called by the template route once on mount. */
+  registerTemplateAdapter(adapters: {
+    address: () => string | null;
+    disconnect: () => Promise<void>;
+    sign: (mwaPayload: unknown) => Promise<string>;
+  }) {
+    addressProvider = adapters.address;
+    disconnectFn = adapters.disconnect;
+    signExecutor = adapters.sign;
   },
-  async storeAuthToken(token: string) {
-    await SecureStore.setItemAsync(AUTH_KEY, token);
+
+  /** Managed inside the template UI via useMobileWallet().account.address */
+  getAddress(): string | null {
+    return addressProvider?.() ?? null;
   },
-  async clearAuthToken() {
-    await SecureStore.deleteItemAsync(AUTH_KEY);
+
+  async storeAuthToken(_token: string) { /* template manages the session — no parallel token storage */ },
+  async getStoredAuthToken(): Promise<string | null> { return null; },
+  async reauthorize(): Promise<boolean> { return !!addressProvider?.(); },
+  async deauthorize() { await disconnectFn?.(); },
+
+  /** connect() is owned by the template's UI; we never open a wallet session from here. */
+  async connect(): Promise<never> {
+    throw new Error('Connect is handled by the template wallet UI (WalletUiConnectButton).');
   },
-  /**
-   * Connect via MWA transact session. Implemented against the Solana Mobile
-   * template's wallet adapter in the generated project; stubbed here so the
-   * repo builds standalone. Replace with the template's useWallet hook.
-   */
-  async connect(): Promise<{ address: string; walletName: string; authToken: string }> {
-    throw new Error('Wire to Solana Mobile template wallet adapter (see docs/ARCHITECTURE.md)');
-  },
-  async reauthorize(): Promise<boolean> {
-    const token = await this.getStoredAuthToken();
-    return !!token; // full reauthorize via MWA in template wiring
-  },
-  async deauthorize() {
-    await this.clearAuthToken();
-  },
+
   /** Called ONLY from SigningGateway. */
-  async signAndSend(_payload: unknown): Promise<string> {
-    throw new Error('Wire to MWA signAndSendTransactions (SigningGateway only)');
+  async signAndSend(mwaPayload: unknown): Promise<string> {
+    if (!signExecutor) {
+      throw new Error('No template wallet adapter registered — open the app within the Solana Mobile template.');
+    }
+    return signExecutor(mwaPayload);
   },
 };
