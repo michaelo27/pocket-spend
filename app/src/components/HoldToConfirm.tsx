@@ -62,7 +62,7 @@ export function HoldToConfirm({ label, seconds = 3, onConfirm, color = '#f97316'
 const styles = StyleSheet.create({
   btn: { borderWidth: 2, borderRadius: 14, overflow: 'hidden', marginVertical: 8, minHeight: 52, justifyContent: 'center' },
   fillWrap: { paddingVertical: 14, paddingHorizontal: 16, justifyContent: 'center' },
-  fill: { ...StyleSheet.absoluteFillObject, opacity: 0.35 },
+  fill: { ...StyleSheet.absoluteFill, opacity: 0.35 },
   text: { color: '#f9fafb', fontWeight: '800', textAlign: 'center', fontSize: 16 },
   alt: { color: '#9ca3af', fontSize: 12, textAlign: 'center', marginBottom: 8 },
 });

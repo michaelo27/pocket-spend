@@ -48,7 +48,7 @@ export default function SpendScreen() {
 
   // Deep links (§6.9)
   useEffect(() => {
-    const apply = (url: string | null) => {
+    const apply = (url?: string | null) => {
       const r = parseDeepLink(url);
       if (r) setRoute(r);
     };
@@ -115,7 +115,6 @@ export default function SpendScreen() {
       )}
 
       {route.name === 'requestNew' && <CreateRequest walletAddress={address} fiat="USD" />}
-      {route.name === 'requestStatus' && <RequestStatus requestId="" onBack={back} />}
       {route.name === 'alerts' && <Alerts walletAddress={address} onOpen={(id) => setRoute({ name: 'alert', id })} onBack={back} />}
       {route.name === 'alert' && (
         <AlertDetail alertId={route.id}
