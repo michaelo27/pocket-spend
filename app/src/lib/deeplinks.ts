@@ -11,7 +11,7 @@ export type Route =
   | { name: 'settings' }
   | { name: 'history' };
 
-export function parseDeepLink(url: string | null): Route | null {
+export function parseDeepLink(url: string | null | undefined): Route | null {
   if (!url) return null;
   let path = '';
   const m = url.match(/^pocketspend:\/\/([^?]*)/);
