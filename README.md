@@ -122,29 +122,28 @@ MIT (see LICENSE when added).
 
 ---
 
-## Build status & verification (2026-12-07)
+## Build status & verification (2026-12-08)
 
 Verified locally in this workspace:
 
-- Backend installs and compiles clean (`tsc --noEmit`, 0 errors); **26/26 Guardian unit tests pass** (`npm test` in `backend/`): band boundaries, overrides, fail-safe, canonical allowlist, fixture set, transaction checks.
-- Backend boots on `:8787`; `/v1/health`, `/v1/risk/token`, `/v1/requests` (validation), and `/v1/prices` respond correctly. `/v1/prices?ids=solana&vs=usd` returned live CoinGecko data without a key (keyless path). Devnet-mint risk call correctly fell through to **Medium / limitedData** via the confidence fail-safe.
-- App sources type-check clean (`npm run typecheck` in `app/`, 0 errors); signing is confined to `SigningGateway` per `scripts/check-signing-gateway.sh`.
-- `.env.example` documents all variables; `.gitignore` excludes secrets; `.gitleaks.toml` present.
+- Backend installs and compiles clean (`tsc --noEmit`, 0 errors). **43/43 tests pass** (`npm test` in `backend/`): 26 Guardian + 9 Monitor (dedupe, 24h window, push rate limit, quiet hours, ignore 7d, delegate resolve) + 8 settle-verification (memo binding, recipient delta, amount floor, wrong recipient/memo replay, failed tx).
+- Backend boots on `:8787`; `/v1/health`, `/v1/risk/token`, `/v1/requests` (create → quote → settle lifecycle), `/v1/monitor/*` respond correctly. Quote rounds UP to smallest units (verified: 5 USD @ $61.5 → 81,300,814 lamports). Requests/quotes/alerts/registrations/cursors persist in **SQLite** (`sqlite://./data/pocketspend.db`) and survive restarts (verified). On-chain settle verification: memo must reference the request ID; recipient pre/post SPL-token & SOL balance deltas must cover the quoted amount — absolute-balance cheat is tested.
+- App sources type-check clean (`npm run typecheck` in `app/`, 0 errors). Signing confined to `SigningGateway` per `scripts/check-signing-gateway.sh`.
+
+App screens implemented (type-checked, not device-tested): connect/dev-session, dashboard (hero, Available to Spend, alerts strip, holdings), create request with QR + share, request status with 5s polling, pay review with Guardian tier gates (Low/Medium/High/Critical + typed-confirmation 10s override), alerts feed + detail, revoke review (Guardian-scored, protective), settings (fiat, hide-balance, monitor toggle, mainnet typed-confirmation guard, disconnect), history. Deep-link router wired (`pocketspend://…` map in `src/lib/deeplinks.ts`). Widget: Kotlin provider + layouts written, not yet compiled.
 
 Not yet verified / not yet built (honest list):
 
-- **Android APK never built** — no Android SDK/emulator in this environment. Native widget (Kotlin `AppWidgetProvider`, RemoteViews layouts, WorkManager refresh) is written but not compiled; manifest wiring documented in `app/android/ANDROID_WIDGET_SNIPPET.md`.
-- **MWA integration is stubbed** — `app/src/lib/wallet.ts` throws until wired to the template's wallet adapter. `SigningGateway` logic is real; the MWA call path must be connected in the template.
-- **FCM push is stubbed** — `backend/src/monitor/worker.ts` logs pushes instead of sending; no Firebase project configured. Local-notification fallback path documented but not built.
-- **No payments/quote/QR/scan screens yet** — `app/src/screens/` currently has Dashboard only. Payment state machine, request/quote/settle UI, and QR flows are specified but unimplemented.
-- **Storage layer** — backend uses in-memory maps for requests/alerts/cursors; spec calls for SQLite/Postgres. Restart loses state.
-- **Monitor worker** runs with FCM stubbed and approximate delegate-delta detection; E6/E7 unimplemented; quiet hours not implemented.
-- **Fixture mode** implemented in Guardian risk endpoint and fixtures file; fixture token creation script is a stub; no fixture mints recorded yet.
-- **Screens for Alert detail, Revoke review, Quarantine, Settings, Request history, Connect/Onboarding** — not implemented.
-- No release build, no signing keystore, no GitHub Release, no demo video.
+- **Android APK never built** — no Android SDK/emulator in this environment. Native widget + FCM service uncompiled; manifest wiring in `app/android/ANDROID_WIDGET_SNIPPET.md`.
+- **MWA is stubbed** — `app/src/lib/wallet.ts` throws until wired to the template's wallet adapter; `SigningGateway` logic is real but never executed on-device. `PayReview` builds a placeholder message (real instruction encoding lands with the template + `@solana/web3.js`).
+- **Camera QR scanning not wired** — Pay flow pastes the request link; ship `expo-camera` scan in the template build.
+- **FCM push is a stub** (`console.log` in worker); no Firebase project. Local-notification fallback not built.
+- **Incoming-transfer detection (E1/E2) not implemented** — delegate-diff E4 path exists; mint scoring for received tokens is stubbed.
+- **Fixture tokens never created**; fixture script is a stub; no fixture mints recorded.
+- **No release build, keystore, GitHub Release, or demo video.** No phase Definition of Done is met.
+- Quarantine UI exists only as a badge on holdings; the dedicated quarantine section/release flow is not built.
 
-Do not treat any Phase Definition of Done as satisfied until the corresponding
-verification above is run on an emulator/device.
+Do not treat any Phase Definition of Done as satisfied until the corresponding verification above is run on an emulator/device.
 
 ## Cut order (from the master spec, §11.1)
 

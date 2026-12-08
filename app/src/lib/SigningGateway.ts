@@ -53,7 +53,8 @@ export async function requestSignature(tx: BuiltTx, ctx: SignContext, confirm: C
   }
 
   // Audit log (local SQLite in production) — no sensitive detail (§9.5)
-  console.log('[SigningGateway] audit', { hash: hash.slice(0, 12), band: assessment.band, override: !!decision.override, assessmentId: assessment.assessmentId });
+  const overrideTag = decision.override && assessment.band === 'Critical' ? 'OVERRIDE_CRITICAL' : decision.override ? 'OVERRIDE' : undefined;
+  console.log('[SigningGateway] audit', { hash: hash.slice(0, 12), band: assessment.band, override: overrideTag ?? false, assessmentId: assessment.assessmentId });
 
   // The ONLY MWA call site in the app.
   try {

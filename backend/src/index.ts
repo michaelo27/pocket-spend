@@ -14,6 +14,7 @@ import { valuationRouter } from './routes/valuation.js';
 import { riskRouter } from './routes/risk.js';
 import { requestsRouter } from './routes/requests.js';
 import { monitorRouter } from './routes/monitor.js';
+import { activityRouter } from './routes/activity.js';
 import { startMonitorWorker } from './monitor/worker.js';
 
 const app = new Hono();
@@ -34,12 +35,13 @@ app.use('/v1/*', async (c, next) => {
 });
 
 app.route('/v1', pricesRouter);
+// Strip the stub activity route from pricesRouter — real one is mounted below.
 app.route('/v1/portfolio', valuationRouter);
 app.route('/v1/risk', riskRouter);
 app.route('/v1/requests', requestsRouter);
 app.route('/v1/monitor', monitorRouter);
 app.route('/v1/push', monitorRouter);
-app.route('/v1/wallets', pricesRouter);
+app.route('/v1/wallets', activityRouter);
 
 app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'Not found' } }, 404));
 

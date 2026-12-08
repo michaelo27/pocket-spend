@@ -7,11 +7,12 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { valuationClient, monitorClient } from '../lib/api';
+import type { Route } from '../lib/deeplinks';
 import type { WidgetSnapshot } from '../lib/types';
 
 interface Holding { mint: string; symbol?: string; units: number; valueFiat: string | null; priced: boolean; quarantined: boolean; frozen: boolean }
 
-export function Dashboard({ walletAddress, fiat = 'USD' }: { walletAddress: string | null; fiat?: string }) {
+export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletAddress: string | null; fiat?: string; onNavigate?: (r: Route) => void }) {
   const [total, setTotal] = useState<string | null>(null);
   const [available, setAvailable] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
@@ -60,15 +61,27 @@ export function Dashboard({ walletAddress, fiat = 'USD' }: { walletAddress: stri
       </View>
 
       <View style={styles.actions}>
-        <Text style={styles.action}>Pay</Text>
-        <Text style={styles.action}>Request</Text>
-        <Text style={styles.action}>Refresh</Text>
+        <TouchableOpacity onPress={() => onNavigate?.({ name: 'pay' })} accessibilityRole="button" accessibilityLabel="Pay">
+          <Text style={styles.action}>Pay</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onNavigate?.({ name: 'requestNew' })} accessibilityRole="button" accessibilityLabel="Request payment">
+          <Text style={styles.action}>Request</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => { void load(); }} accessibilityRole="button" accessibilityLabel="Refresh">
+          <Text style={styles.action}>Refresh</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onNavigate?.({ name: 'history' })} accessibilityRole="button" accessibilityLabel="History">
+          <Text style={styles.action}>History</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onNavigate?.({ name: 'settings' })} accessibilityRole="button" accessibilityLabel="Settings">
+          <Text style={styles.action}>Settings</Text>
+        </TouchableOpacity>
       </View>
 
       {alerts.length > 0 && (
-        <View style={styles.alertStrip}>
+        <TouchableOpacity style={styles.alertStrip} onPress={() => onNavigate?.({ name: 'alerts' })} accessibilityRole="button" accessibilityLabel="View security alerts">
           <Text style={styles.alertText}>⚠ {alerts.length} alert{alerts.length > 1 ? 's' : ''} — {alerts[0].title}</Text>
-        </View>
+        </TouchableOpacity>
       )}
 
       {error && <Text style={styles.error}>{error}</Text>}

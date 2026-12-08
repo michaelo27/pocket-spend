@@ -49,5 +49,6 @@ export const monitorClient = {
   unregister: (walletAddress: string) =>
     fetch(`${BASE}/v1/monitor/wallets`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ walletAddress }) }),
   alerts: (wallet: string) => get(`/v1/monitor/alerts?wallet=${encodeURIComponent(wallet)}`),
+  alertsDetail: (id: string) => get(`/v1/monitor/alerts/${id}`),
   ignore: (id: string) => post(`/v1/monitor/alerts/${id}/ignore`, {}),
 };
