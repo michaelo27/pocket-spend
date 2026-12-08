@@ -2,11 +2,15 @@
   "name": "pocket-spend",
   "version": "3.0.0",
   "private": true,
-  "description": "Pocket Spend — Your crypto spending balance, protected. (Solana Mobile)",
+  "description": "Pocket Spend \u2014 Your crypto spending balance, protected. (Solana Mobile)",
   "scripts": {
     "backend:dev": "npm --prefix backend run dev",
     "backend:test": "npm --prefix backend test",
-    "backend:build": "npm --prefix backend run build"
+    "backend:build": "npm --prefix backend run build",
+    "app:typecheck": "npm --prefix app run typecheck",
+    "check:signing": "bash scripts/check-signing-gateway.sh"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
