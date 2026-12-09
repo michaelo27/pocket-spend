@@ -35,7 +35,6 @@ app.use('/v1/*', async (c, next) => {
 });
 
 app.route('/v1', pricesRouter);
-// Strip the stub activity route from pricesRouter — real one is mounted below.
 app.route('/v1/portfolio', valuationRouter);
 app.route('/v1/risk', riskRouter);
 app.route('/v1/requests', requestsRouter);

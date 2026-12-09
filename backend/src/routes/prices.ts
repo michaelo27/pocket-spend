@@ -42,4 +42,3 @@ pricesRouter.get('/tokens/:mint/market', async (c) => {
   } catch { return c.json(err('UPSTREAM', 'CoinGecko unavailable'), 502); }
 });
 
-pricesRouter.get('/wallets/:address/activity', (c) => c.json({ error: { code: 'NOT_IMPLEMENTED', message: 'Use /v1/wallets/:address/activity on the activity router' } }, 404));
