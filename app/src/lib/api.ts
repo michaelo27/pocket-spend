@@ -36,6 +36,25 @@ export const valuationClient = {
   value: (fiat: string, holdings: unknown[]) => post('/v1/portfolio/valuation', { fiat, holdings }),
 };
 
+export interface ActivityEntry {
+  id: string;
+  direction: string;
+  fiat?: string;
+  fiatAmount?: string;
+  tokenMint?: string;
+  tokenSymbol?: string;
+  tokenAmount?: string;
+  signature?: string;
+  assessmentId?: string;
+  explorerUrl?: string;
+  createdAt: string;
+}
+
+export const activityClient = {
+  list: (address: string) =>
+    get<{ address: string; activity: ActivityEntry[] }>(`/v1/wallets/${encodeURIComponent(address)}/activity`),
+};
+
 export const requestsClient = {
   create: (body: { fiat: string; amount: string; note: string; recipientWallet: string }) =>
     post('/v1/requests', body),

@@ -6,7 +6,8 @@
 
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
-import { valuationClient, monitorClient } from '../lib/api';
+import { valuationClient, monitorClient, activityClient } from '../lib/api';
+import type { ActivityEntry } from '../lib/api';
 import type { Route } from '../lib/deeplinks';
 import type { WidgetSnapshot } from '../lib/types';
 
@@ -53,6 +54,7 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
   const [total, setTotal] = useState<string | null>(null);
   const [available, setAvailable] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [alerts, setAlerts] = useState<{ id: string; title: string }[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -70,6 +72,12 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
       setHoldings(v.holdings ?? []);
       const a = (await monitorClient.alerts(walletAddress)) as { id: string; title: string }[];
       setAlerts(Array.isArray(a) ? a : []);
+      try {
+        const act = await activityClient.list(walletAddress);
+        setActivity((act?.activity ?? []).slice(0, 5));
+      } catch {
+        setActivity([]); // activity is best-effort; never block the dashboard
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load. Check connection and retry.');
     }
@@ -137,7 +145,18 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
       ))}
 
       <Text style={styles.section}>Recent activity</Text>
-      <Text style={styles.empty}>No activity yet</Text>
+      {activity.length === 0 && <Text style={styles.empty}>No activity yet</Text>}
+      {activity.map((t) => (
+        <View key={t.id} style={styles.actRow}>
+          <Text style={styles.actDir}>{t.direction === 'received' ? '↓ Received' : '↑ Sent'}{t.fiatAmount ? ` · ${money(t.fiatAmount)}` : ''}</Text>
+          <Text style={styles.actMeta}>{[t.tokenAmount && t.tokenSymbol ? `${t.tokenAmount} ${t.tokenSymbol}` : null, new Date(t.createdAt).toLocaleString()].filter(Boolean).join(' · ')}</Text>
+        </View>
+      ))}
+      {activity.length > 0 && (
+        <TouchableOpacity onPress={() => onNavigate?.({ name: 'history' })} accessibilityRole="button" accessibilityLabel="View all activity">
+          <Text style={styles.seeAll}>See all →</Text>
+        </TouchableOpacity>
+      )}
 
       <Text style={styles.footer}>Data by CoinGecko · Pocket Spend security checks are heuristics, not a security audit.</Text>
     </ScrollView>
@@ -161,6 +180,10 @@ const styles = StyleSheet.create({
   error: { color: '#fca5a5', marginBottom: 8 },
   section: { color: '#f9fafb', fontWeight: '700', fontSize: 17, marginTop: 12, marginBottom: 6 },
   empty: { color: '#9ca3af', fontSize: 14 },
+  actRow: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#1f2937' },
+  actDir: { color: '#f9fafb', fontWeight: '700' },
+  actMeta: { color: '#9ca3af', fontSize: 12, marginTop: 2 },
+  seeAll: { color: '#60a5fa', marginTop: 6, textAlign: 'right' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#1f2937' },
   sym: { color: '#f9fafb', fontWeight: '700', width: 70 },
   bal: { color: '#d1d5db', flex: 1, fontVariant: ['tabular-nums'] },
