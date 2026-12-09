@@ -94,10 +94,25 @@ export function verifyParsedTransaction(tx: ParsedTransactionLike | null, exp: S
 
   if (exp.tokenMint === 'SOL') {
     const delta = solDelta(tx, exp.recipientWallet);
+    if (delta != null && (expected === 0n ? delta > 0n : delta >= expected)) return { status: 'paid' };
+    // Self-payment (payer == recipient): the delta nets to ~0 (or negative), so
+    // fall back to the EXECUTED SystemProgram transfer instruction itself —
+    // jsonParsed shows exactly what ran; it cannot be faked. Memo already checked.
+    const instructionCovers = instructions.some((ix) => {
+      if (String((ix as { program?: string }).program ?? '') !== 'system') return false;
+      const parsed = (ix as { parsed?: { type?: string; info?: { destination?: string; lamports?: number | string } } }).parsed;
+      if (!parsed || parsed.type !== 'transfer') return false;
+      const info = parsed.info;
+      if (!info || info.destination !== exp.recipientWallet) return false;
+      const lamports = typeof info.lamports === 'number'
+        ? BigInt(Math.trunc(info.lamports))
+        : BigInt(String(info.lamports ?? '0'));
+      return expected > 0n && lamports >= expected;
+    });
+    if (instructionCovers) return { status: 'paid' };
     if (delta == null) return { status: 'mismatch', detail: 'Could not locate recipient account in transaction' };
-    if (expected > 0n && delta < expected) return { status: 'mismatch', detail: 'SOL amount received is less than quoted' };
     if (delta <= 0n) return { status: 'mismatch', detail: 'Recipient did not receive SOL' };
-    return { status: 'paid' };
+    return { status: 'mismatch', detail: 'SOL amount received is less than quoted' };
   }
 
   const deltas = tokenDeltas(tx);
