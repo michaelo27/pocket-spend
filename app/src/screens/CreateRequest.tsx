@@ -12,8 +12,8 @@ import { requestsClient } from '../lib/api';
 const MAX = Number(process.env.EXPO_PUBLIC_MAX_REQUEST_FIAT ?? 10000);
 const MIN = 0.5;
 
-export function CreateRequest({ walletAddress, fiat = 'USD', onDone }: {
-  walletAddress: string; fiat?: string; onDone?: (requestId: string) => void;
+export function CreateRequest({ walletAddress, fiat = 'USD', onDone, onBack }: {
+  walletAddress: string; fiat?: string; onDone?: (requestId: string) => void; onBack?: () => void;
 }) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -59,9 +59,14 @@ export function CreateRequest({ walletAddress, fiat = 'USD', onDone }: {
           onPress={() => Share.share({ message: created.qrPayload }).catch(() => undefined)}>
           <Text style={styles.btnText}>Share / Copy link</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => setCreated(null)} accessibilityRole="button">
+        <TouchableOpacity onPress={() => setCreated(null)} accessibilityRole="button" accessibilityLabel="Create another request">
           <Text style={styles.link}>Create another</Text>
         </TouchableOpacity>
+        {onBack && (
+          <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to wallet">
+            <Text style={styles.link}>Back</Text>
+          </TouchableOpacity>
+        )}
       </View>
     );
   }
@@ -105,6 +110,11 @@ export function CreateRequest({ walletAddress, fiat = 'USD', onDone }: {
       >
         <Text style={styles.btnText}>{creating ? 'Creating…' : 'Create request'}</Text>
       </TouchableOpacity>
+      {onBack && (
+        <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to wallet">
+          <Text style={styles.link}>Back</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

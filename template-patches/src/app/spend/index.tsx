@@ -114,7 +114,7 @@ export default function SpendScreen() {
           onDone={() => setRoute({ name: 'dashboard' })} />
       )}
 
-      {route.name === 'requestNew' && <CreateRequest walletAddress={address} fiat="USD" />}
+      {route.name === 'requestNew' && <CreateRequest walletAddress={address} fiat="USD" onBack={back} />}
       {route.name === 'alerts' && <Alerts walletAddress={address} onOpen={(id) => setRoute({ name: 'alert', id })} onBack={back} />}
       {route.name === 'alert' && (
         <AlertDetail alertId={route.id}
