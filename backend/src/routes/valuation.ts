@@ -7,7 +7,7 @@
 
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { getTokenPricesByMint } from '../lib/coingecko.js';
+import { getTokenPricesByMint, getSimplePrice } from '../lib/coingecko.js';
 import { env } from '../lib/env.js';
 import { ok, err } from '../lib/envelope.js';
 
@@ -36,6 +36,7 @@ valuationRouter.post('/valuation', async (c) => {
   const { fiat, holdings } = parsed.data;
 
   let prices: Record<string, Record<string, number>> = {};
+  let solPrice: number | undefined;
   let stale = false;
   try {
     const mints = holdings.map((h) => h.mint).filter((m) => m !== 'SOL');
@@ -44,13 +45,17 @@ valuationRouter.post('/valuation', async (c) => {
       prices = r.value as Record<string, Record<string, number>>;
       stale = r.stale;
     }
+    const s = await getSimplePrice('solana', fiat.toLowerCase());
+    const sv = s.value as Record<string, Record<string, number>> | undefined;
+    solPrice = sv?.solana?.[fiat.toLowerCase()];
+    stale = stale || s.stale;
   } catch {
     stale = true; // serve with no prices → "No price" badges, excluded from totals
   }
 
   const valued = holdings.map((h) => {
     const units = toUnits(h.amountBaseUnits, h.decimals);
-    const price = h.mint === 'SOL' ? undefined : prices[h.mint]?.[fiat.toLowerCase()];
+    const price = h.mint === 'SOL' ? solPrice : prices[h.mint]?.[fiat.toLowerCase()];
     const valueFiat = price != null ? units * price : null;
     return {
       ...h, units, priceFiat: price ?? null,
@@ -64,8 +69,7 @@ valuationRouter.post('/valuation', async (c) => {
   const spendable = valued
     .filter((v) => v.priced && !v.quarantined && !v.frozen)
     .reduce((s, v) => s + Number(v.valueFiat), 0);
-  const solPrice = prices['SOL']?.[fiat.toLowerCase()] ?? 0;
-  const reserveFiat = Number(env.reserveSol) * (solPrice || 0);
+  const reserveFiat = Number(env.reserveSol) * (solPrice ?? 0);
   const available = Math.max(0, spendable - reserveFiat);
 
   return c.json(ok({

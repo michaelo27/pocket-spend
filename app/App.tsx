@@ -39,9 +39,8 @@ export default function App() {
   const connect = async () => {
     try {
       setError(null);
-      const s = await walletClient.connect();
-      await walletClient.storeAuthToken(s.authToken);
-      setAddress(s.address);
+      await walletClient.connect(); // template owns the wallet connection UI; this throws by design
+      // No parallel token storage or address state — the template flow re-renders with the account.
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Wallet connect failed. Install Fake Wallet or Seed Vault.');
     }

@@ -11,6 +11,43 @@ import type { Route } from '../lib/deeplinks';
 import type { WidgetSnapshot } from '../lib/types';
 
 interface Holding { mint: string; symbol?: string; units: number; valueFiat: string | null; priced: boolean; quarantined: boolean; frozen: boolean }
+interface OnchainHolding { mint: string; symbol?: string; amountBaseUnits: string; decimals: number; quarantined: boolean; frozen: boolean }
+
+const DEVNET_RPC = 'https://api.devnet.solana.com';
+const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+
+async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+  const res = await fetch(DEVNET_RPC, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+  const body = (await res.json()) as { result?: T; error?: { message?: string } };
+  if (body.error) throw new Error(body.error.message ?? `RPC ${method} failed`);
+  return body.result as T;
+}
+
+async function fetchHoldings(owner: string): Promise<OnchainHolding[]> {
+  const out: OnchainHolding[] = [];
+  const bal = await rpc<{ value?: number }>('getBalance', [owner]);
+  const lamports = Math.trunc(Number(bal?.value ?? 0));
+  if (lamports > 0) {
+    out.push({ mint: 'SOL', symbol: 'SOL', amountBaseUnits: String(lamports), decimals: 9, quarantined: false, frozen: false });
+  }
+  const tas = await rpc<{ value?: { account?: { data?: { parsed?: { info?: { mint?: string; tokenAmount?: { amount?: string; decimals?: number } } } } } }[] }>(
+    'getTokenAccountsByOwner',
+    [owner, { programId: TOKEN_PROGRAM }, { encoding: 'jsonParsed' }],
+  );
+  for (const acc of tas?.value ?? []) {
+    const info = acc?.account?.data?.parsed?.info;
+    const mint = info?.mint;
+    const amt = info?.tokenAmount;
+    const base = amt?.amount ?? '0';
+    if (!mint || base === '0') continue;
+    out.push({ mint, amountBaseUnits: base, decimals: amt?.decimals ?? 0, quarantined: false, frozen: false });
+  }
+  return out;
+}
 
 export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletAddress: string | null; fiat?: string; onNavigate?: (r: Route) => void }) {
   const [total, setTotal] = useState<string | null>(null);
@@ -25,8 +62,9 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
     if (!walletAddress) return;
     try {
       setError(null);
-      // Holdings come from on-chain reads (template wiring); valuation via proxy.
-      const v = (await valuationClient.value(fiat, [])) as { totalFiat: string; availableFiat: string; holdings: Holding[] };
+      // Holdings are read on-chain (SOL + SPL token accounts) via devnet RPC; valuation via backend proxy.
+      const onchain = await fetchHoldings(walletAddress);
+      const v = (await valuationClient.value(fiat, onchain)) as { totalFiat: string; availableFiat: string; holdings: Holding[] };
       setTotal(v.totalFiat);
       setAvailable(v.availableFiat);
       setHoldings(v.holdings ?? []);
