@@ -110,4 +110,20 @@ describe('settle verification', () => {
     };
     expect(verifyParsedTransaction(tx, { ...REQ, tokenMint: 'SOL', amountBaseUnits: '370600000' })).toMatchObject({ status: 'mismatch' });
   });
+
+  it('wrapped-SOL mint (So111…12) is treated as native SOL', () => {
+    const tx: ParsedTransactionLike = {
+      meta: { err: null, preBalances: [5_000_000_000], postBalances: [4_999_995_000] },
+      transaction: {
+        message: {
+          accountKeys: ['PayerIsAlsoRecipient1111111111111111111111'],
+          instructions: [
+            { program: 'system', programId: '11111111111111111111111111111111', parsed: { type: 'transfer', info: { source: 'PayerIsAlsoRecipient1111111111111111111111', destination: 'RecipientWallet1111111111111111111111111111', lamports: 83_700_000 } } },
+            { program: 'spl-memo', programId: 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr', parsed: 'req_test_123' },
+          ] as never,
+        },
+      },
+    };
+    expect(verifyParsedTransaction(tx, { ...REQ, tokenMint: 'So11111111111111111111111111111111111111112', amountBaseUnits: '83700000' })).toEqual({ status: 'paid' });
+  });
 });

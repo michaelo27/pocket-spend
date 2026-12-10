@@ -92,7 +92,8 @@ export function verifyParsedTransaction(tx: ParsedTransactionLike | null, exp: S
   let expected = 0n;
   try { expected = BigInt(exp.amountBaseUnits); } catch { expected = 0n; }
 
-  if (exp.tokenMint === 'SOL') {
+  const SOL_MINTS = new Set(['SOL', 'So11111111111111111111111111111111111111112']);
+  if (SOL_MINTS.has(exp.tokenMint)) {
     const delta = solDelta(tx, exp.recipientWallet);
     if (delta != null && (expected === 0n ? delta > 0n : delta >= expected)) return { status: 'paid' };
     // Self-payment (payer == recipient): the delta nets to ~0 (or negative), so
