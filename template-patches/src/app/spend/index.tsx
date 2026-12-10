@@ -10,8 +10,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaView, View, Text, TouchableOpacity, StyleSheet, StatusBar, Linking, TextInput } from 'react-native';
 import { useMobileWallet } from '@wallet-ui/react-native-kit';
+import {
+  signAndSendTransactionMessageWithSigners,
+  getBase58Decoder,
+  address as kitAddress,
+  type TransactionMessage,
+  type TransactionMessageWithSingleSendingSigner,
+} from '@solana/kit';
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider';
 import { walletClient } from '../../lib/wallet';
+import { buildSolPayment } from '../../lib/payment-tx';
 import { parseDeepLink, type Route } from '../../lib/deeplinks';
 import { Dashboard } from '../../screens/Dashboard';
 import { CreateRequest } from '../../screens/CreateRequest';
@@ -37,11 +45,15 @@ export default function SpendScreen() {
     walletClient.registerTemplateAdapter({
       address: () => (wallet.account ? String(wallet.account.address) : null),
       disconnect: () => wallet.disconnect(),
-      sign: async () => {
-        // Placeholder mwaPayloads (from PayReview until @solana/kit instruction
-        // building lands) cannot be signed. Wire kit instructions here in the
-        // next milestone; until then the gateway reports REJECTED safely.
-        throw new Error('Unsupported payload — build @solana/kit instructions in PayReview first');
+      sign: async (mwaPayload: unknown) => {
+        // Pocket Spend hands over the exact kit message it built and scored
+        // (template-patches/src/lib/payment-tx.ts). Anything else is rejected.
+        const message = (mwaPayload as { message?: TransactionMessage & TransactionMessageWithSingleSendingSigner } | null)?.message;
+        if (!message) {
+          throw new Error('Unsupported payload — expected a transaction message built by payment-tx');
+        }
+        const signatureBytes = await signAndSendTransactionMessageWithSigners(message);
+        return getBase58Decoder().decode(signatureBytes);
       },
     });
   }, [client, cluster, wallet]);
@@ -110,7 +122,19 @@ export default function SpendScreen() {
       {route.name === 'payRequest' && (
         <PayReview requestId={route.requestId} walletAddress={address}
           tokenMint="So11111111111111111111111111111111111111112" tokenSymbol="SOL"
-          amountBaseUnits="81000000" decimals={9} tokenPriceFiat={61.5} fiat="USD"
+          fiat="USD"
+          buildPayment={async ({ recipient, amountBaseUnits, decimals, requestId }) => {
+            const built = await buildSolPayment({
+              client,
+              payerAddress: kitAddress(address),
+              recipient,
+              amountBaseUnits,
+              decimals,
+              requestId,
+              getTransactionSigner: wallet.getTransactionSigner,
+            });
+            return { messageBase64: built.messageBase64, summary: built.summary, mwaPayload: { message: built.message } };
+          }}
           onDone={() => setRoute({ name: 'dashboard' })} />
       )}
 

@@ -103,7 +103,7 @@ export default function App() {
       {route.name === 'payRequest' && (
         <PayReview requestId={route.requestId} walletAddress={address}
           tokenMint="So11111111111111111111111111111111111111112" tokenSymbol="SOL"
-          amountBaseUnits="81000000" decimals={9} tokenPriceFiat={61.5} fiat="USD"
+          fiat="USD"
           onDone={() => setRoute({ name: 'dashboard' })} />
       )}
 

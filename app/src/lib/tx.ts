@@ -5,10 +5,10 @@
  * idempotent ATA creation for the recipient + Memo with request id.
  * Versioned transactions preferred. ⚠️ VERIFY @solana/web3.js + MWA compat.
  *
- * NOTE: buildPaymentTx and buildRevokeTx currently emit the TxSummary used
- * for Guardian assessment and a placeholder payload. The real instruction
- * encoding runs in the template project with @solana/web3.js + @solana/spl-token;
- * the summary is what the Guardian scores, so it is built first and is real.
+ * NOTE: buildPaymentTx pairs a summary (built client-side, used for Guardian
+ * assessment) with message bytes built by the template-side kit builder
+ * (template-patches/src/lib/payment-tx.ts). The summary is what the Guardian
+ * scores; the kit builder runs in the template project with @solana/kit.
  */
 
 import type { BuiltTx } from './SigningGateway';

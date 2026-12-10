@@ -55,6 +55,12 @@ export const activityClient = {
     get<{ address: string; activity: ActivityEntry[] }>(`/v1/wallets/${encodeURIComponent(address)}/activity`),
 };
 
+export const pricesClient = {
+  /** CoinGecko simple price via the proxy — e.g. { solana: { usd: 147.2 } } */
+  simplePrice: (ids: string, vs: string) =>
+    get<Record<string, Record<string, number>>>(`/v1/prices?ids=${encodeURIComponent(ids)}&vs=${encodeURIComponent(vs)}`),
+};
+
 export const requestsClient = {
   create: (body: { fiat: string; amount: string; note: string; recipientWallet: string }) =>
     post('/v1/requests', body),
