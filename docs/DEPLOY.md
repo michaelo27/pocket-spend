@@ -57,7 +57,7 @@ Environment (Panel → your site → **Environment**, or use `.env` via `sh -c`)
 ## 4. Verify
 
 ```sh
-curl https://<you>.alwaysdata.net/v1/prices/health
+curl https://<you>.alwaysdata.net/v1/health
 # → {"data":{"status":"ok","cluster":"devnet","fixtureMode":false},...}
 ```
 
