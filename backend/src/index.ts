@@ -46,8 +46,11 @@ app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'Not found' } 
 
 if (process.env.NODE_ENV !== 'test') {
   startMonitorWorker();
-  serve({ fetch: app.fetch, port: env.port }, () => {
-    console.log(`Pocket Spend backend on http://localhost:${env.port} (cluster=${env.solanaCluster}, fixture=${env.demoFixtureMode})`);
+  // alwaysdata (and most PaaS panels) hand us the exact listen address via the
+  // IP env var and a port via PORT. Fall back to 0.0.0.0 for local dev.
+  const hostname = process.env.IP || '0.0.0.0';
+  serve({ fetch: app.fetch, port: env.port, hostname }, () => {
+    console.log(`Pocket Spend backend on http://${hostname}:${env.port} (cluster=${env.solanaCluster}, fixture=${env.demoFixtureMode})`);
   });
 }
 
