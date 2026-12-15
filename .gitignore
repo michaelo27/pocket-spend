@@ -20,3 +20,7 @@ data/
 android/.gradle
 ios/Pods
 *.log
+
+# APK artifacts (never commit)
+downloads/
+*.apk

@@ -95,6 +95,26 @@ app.route('/v1/monitor', monitorRouter);
 app.route('/v1/push', monitorRouter);
 app.route('/v1/wallets', activityRouter);
 
+
+// Installable APK for hackathon judges: streamed from disk, never loaded fully into memory.
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { Readable } from 'node:stream';
+
+app.get('/downloads/pocket-spend-devnet.apk', (c) => {
+  const path = process.env.APK_DOWNLOAD_PATH ?? `${process.cwd()}/downloads/pocket-spend-devnet.apk`;
+  if (!existsSync(path)) return c.json({ error: { code: 'NOT_FOUND', message: 'APK not uploaded yet' } }, 404);
+  const size = statSync(path).size;
+  const stream = Readable.toWeb(createReadStream(path)) as unknown as ReadableStream;
+  return new Response(stream, {
+    headers: {
+      'content-type': 'application/vnd.android.package-archive',
+      'content-disposition': 'attachment; filename="pocket-spend-devnet.apk"',
+      'content-length': String(size),
+      'cache-control': 'public, max-age=300',
+    },
+  });
+});
+
 app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'Not found' } }, 404));
 
 if (process.env.NODE_ENV !== 'test') {
