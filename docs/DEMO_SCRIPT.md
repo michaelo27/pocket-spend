@@ -1,18 +1,51 @@
-# 3-Minute Demo Script (Section 10.3)
+# Pocket Spend — 3-minute demo script (Long Tail Seeker)
 
-Fixture mode on (`DEMO_FIXTURE_MODE=true` in backend `.env`), two Fake Wallet instances.
+Target length ≤ 3:00. Screen record on the device/emulator. One take, no cuts.
 
-| Time | Segment |
-|---|---|
-| 0:00–0:15 | Pitch: "Your crypto spending balance, protected." Dashboard tour: hero card, Available to Spend, 24h change, shield. |
-| 0:15–0:35 | Connect via Fake Wallet (devnet). Set preferred fiat. Devnet banner visible. |
-| 0:35–0:55 | Add the widget. Show value, shield, Refresh, tap to open dashboard. |
-| 0:55–1:10 | Requester: create $5 request, show QR (share/copy). |
-| 1:10–1:40 | Payer scans → conversion + CoinGecko timestamp → risk card **Low** → sign → success animation. Available to Spend drops. |
-| 1:40–2:05 | **Guardian in action:** impersonation fixture → **Critical** (blocked; show override path with 10s hold + typed confirmation, logged) or unlimited-delegate fixture → **High** (3s hold-to-confirm). Plain-English reasons on the card. |
-| 2:05–2:25 | **Threat Monitor:** push for new delegate (register fixture wallet → E4) or dust token (E2). Tap **Revoke** → review screen → Guardian runs → MWA signs. Shield returns to Protected. |
-| 2:25–2:45 | Both widgets/histories update; explorer link + assessment ID shown in history entry. |
-| 2:45–3:00 | Disconnect/reconnect briefly. Mention CoinGecko (proxy, attribution) + Solana Mobile (MWA, Fake Wallet/Seed Vault). Show disclaimer. Close. |
+## 0:00–0:12 — Hook (12s)
+Narration: "Pocket Spend — your crypto spending balance, protected. A fiat-first Solana mobile wallet with a live risk Guardian, powered by CoinGecko."
 
-Reminders: notifications never trigger signatures; Revoke/View open app screens only.
-Fixture data is labeled "Demo fixture data" — never present it as live market data.
+Shot: App icon → Connect screen (DEVNET badge, Connect wallet CTA).
+
+## 0:12–0:35 — Connect + Dashboard (23s)
+Actions: Tap Connect → approve in Fake Wallet → Dashboard appears.
+
+Shot: Indigo balance card (👁 toggles), **Copy** button on the address card (tap → "Copied ✓"), DEVNET pill, holdings, activity.
+
+Narration: "Your whole spend in one fiat-first card. Balances hidden by default — privacy in stores. CoinGecko sets the prices."
+
+## 0:35–1:05 — Markets: your own watchlist (30s)
+Actions: Tap **Markets** → show live list (SOL, USDC, BONK, JUP, WIF with 24h change pills) → tap **Edit** → type "jito" → **+ Add** → **Done** (list now includes JTO).
+
+Shot: watchlist rows (price, 24h pill, MCap, Vol), trending Solana pools section below.
+
+Narration: "Live CoinGecko market data, proxied through our backend — the key never ships in the app. This watchlist is yours: edit it, it persists on-device. Trending Solana pools come from CoinGecko onchain data."
+
+## 1:05–1:35 — Request → Pay review (30s)
+Actions: back arrow → Dashboard → **Request** → type 1.00 USD → Create → QR appears. Tap **Pay** → paste the link.
+
+Shot: Pay review — token, amount (≈ $1 at the CoinGecko rate, 60s countdown chip), network fee, Available-to-Spend impact.
+
+Narration: "The request builds a deep link. CoinGecko sets the rate; the quote expires in 60 seconds."
+
+## 1:35–2:05 — The Guardian (30s)
+Shot: Risk card — Medium band, icon + text, "Limited data — showing the safer warning level", "Data by CoinGecko". Tick the acknowledgment.
+
+Narration: "Before anything signs, the Guardian scores the token — liquidity from GeckoTerminal, plus pool and history signals. No data means the safer band. Never fake precision."
+
+## 2:05–2:35 — Sign + on-chain proof (30s)
+Actions: Tap Pay → approve in Fake Wallet → outcome screen: **"✓ Payment verified on-chain"** → **← Back to dashboard**.
+
+Shot: Fake Wallet approval → outcome banner → History → tx `55yr5dQmXeAYVKcJ…` finalized on Solana Explorer (devnet).
+
+Narration: "Signed inside your wallet — keys never leave it. The backend verifies the transfer on-chain — recipient delta, memo binding — before the app says paid."
+
+## 2:35–2:50 — Failure modes (15s)
+Shot: Alerts screen — "No alerts. Shield is protecting you."
+
+Narration: "High risk means a hold-to-pay. Critical means blocked — no signature, ever, without a typed override that gets logged."
+
+## 2:50–3:00 — Close (10s)
+Narration: "Pocket Spend: payments, a CoinGecko-powered Guardian, and your own market watchlist — live on devnet today. Built for the Solana Seeker."
+
+Shot: Dashboard → PS mark. End card: repo URL + https://pocket-spend.alwaysdata.net

@@ -9,7 +9,8 @@ export type Route =
   | { name: 'alert'; id: string }
   | { name: 'revoke'; mint: string; delegate: string }
   | { name: 'settings' }
-  | { name: 'history' };
+  | { name: 'history' }
+  | { name: 'markets' };
 
 export function parseDeepLink(url: string | null | undefined): Route | null {
   if (!url) return null;
@@ -37,6 +38,7 @@ export function parseDeepLink(url: string | null | undefined): Route | null {
     case 'revoke': return seg[1] && seg[2] ? { name: 'revoke', mint: seg[1], delegate: seg[2] } : null;
     case 'settings': return { name: 'settings' };
     case 'history': return { name: 'history' };
+    case 'markets': return { name: 'markets' };
     default: return null;
   }
 }

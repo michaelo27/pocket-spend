@@ -12,7 +12,7 @@ pricesRouter.get('/fiat/currencies', async (c) => {
   try {
     const r = await getSupportedVsCurrencies();
     return c.json(ok(r.value, { source: 'coingecko', stale: r.stale }));
-  } catch { return c.json(err('UPSTREAM', 'CoinGecko unavailable'), 502); }
+  } catch (e) { const s = (e as { status?: number })?.status; return c.json(err('UPSTREAM', `CoinGecko unavailable${s ? ` (${s})` : ''}`), 502); }
 });
 
 pricesRouter.get('/prices', async (c) => {
@@ -21,7 +21,7 @@ pricesRouter.get('/prices', async (c) => {
   try {
     const r = await getSimplePrice(ids, vs);
     return c.json(ok(r.value, { source: 'coingecko', stale: r.stale }));
-  } catch { return c.json(err('UPSTREAM', 'CoinGecko unavailable'), 502); }
+  } catch (e) { const s = (e as { status?: number })?.status; return c.json(err('UPSTREAM', `CoinGecko unavailable${s ? ` (${s})` : ''}`), 502); }
 });
 
 pricesRouter.get('/tokens/prices', async (c) => {
@@ -31,7 +31,7 @@ pricesRouter.get('/tokens/prices', async (c) => {
   try {
     const r = await getTokenPricesByMint(mints, vs);
     return c.json(ok(r.value, { source: 'coingecko', stale: r.stale }));
-  } catch { return c.json(err('UPSTREAM', 'CoinGecko unavailable'), 502); }
+  } catch (e) { const s = (e as { status?: number })?.status; return c.json(err('UPSTREAM', `CoinGecko unavailable${s ? ` (${s})` : ''}`), 502); }
 });
 
 pricesRouter.get('/tokens/:mint/market', async (c) => {
@@ -39,6 +39,6 @@ pricesRouter.get('/tokens/:mint/market', async (c) => {
   try {
     const r = await getOnchainToken(c.req.param('mint'));
     return c.json(ok(r.value, { source: 'coingecko', stale: r.stale }));
-  } catch { return c.json(err('UPSTREAM', 'CoinGecko unavailable'), 502); }
+  } catch (e) { const s = (e as { status?: number })?.status; return c.json(err('UPSTREAM', `CoinGecko unavailable${s ? ` (${s})` : ''}`), 502); }
 });
 

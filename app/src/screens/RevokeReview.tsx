@@ -53,17 +53,17 @@ export function RevokeReview({ mint, delegate, onDone, onCancel }: { mint: strin
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0b1220' },
+  root: { flex: 1, backgroundColor: '#F5F6FC' },
   content: { padding: 20 },
-  title: { color: '#f9fafb', fontSize: 24, fontWeight: '800' },
-  body: { color: '#e5e7eb', marginTop: 10 },
-  evidence: { backgroundColor: '#111827', borderRadius: 12, padding: 12, marginTop: 14 },
-  evRow: { color: '#9ca3af', fontSize: 12, marginTop: 2 },
-  meta: { color: '#9ca3af', marginTop: 12 },
-  protective: { color: '#86efac', fontSize: 12, marginTop: 8 },
-  revoke: { backgroundColor: '#f97316', borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 16, minHeight: 48 },
+  title: { color: '#111827', fontSize: 24, fontWeight: '800' },
+  body: { color: '#1F2937', marginTop: 10 },
+  evidence: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, marginTop: 14 },
+  evRow: { color: '#6B7280', fontSize: 12, marginTop: 2 },
+  meta: { color: '#6B7280', marginTop: 12 },
+  protective: { color: '#047857', fontSize: 12, marginTop: 8 },
+  revoke: { backgroundColor: '#F97316', borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 16, minHeight: 48 },
   revokeText: { color: '#221200', fontWeight: '800', fontSize: 17 },
-  outcome: { color: '#fbbf24', marginTop: 12, fontWeight: '600' },
-  cancel: { color: '#9ca3af', textAlign: 'center', marginTop: 14 },
-  foot: { color: '#6b7280', fontSize: 11, marginTop: 14, textAlign: 'center' },
+  outcome: { color: '#92400E', marginTop: 12, fontWeight: '600' },
+  cancel: { color: '#6B7280', textAlign: 'center', marginTop: 14 },
+  foot: { color: '#9CA3AF', fontSize: 11, marginTop: 14, textAlign: 'center' },
 });

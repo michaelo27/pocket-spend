@@ -38,12 +38,12 @@ export function History({ walletAddress, cluster = 'devnet', onBack }: { walletA
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0b1220', padding: 16 },
-  title: { color: '#f9fafb', fontSize: 24, fontWeight: '800', marginBottom: 8 },
-  error: { color: '#fca5a5' },
-  empty: { color: '#9ca3af', textAlign: 'center', marginTop: 30 },
-  card: { backgroundColor: '#111827', borderRadius: 12, padding: 12, marginBottom: 10 },
-  dir: { color: '#f9fafb', fontWeight: '700' },
-  meta: { color: '#9ca3af', fontSize: 12, marginTop: 2 },
-  link: { color: '#60a5fa', textAlign: 'center', marginTop: 8 },
+  root: { flex: 1, backgroundColor: '#F5F6FC', padding: 16 },
+  title: { color: '#111827', fontSize: 24, fontWeight: '800', marginBottom: 8 },
+  error: { color: '#B91C1C' },
+  empty: { color: '#6B7280', textAlign: 'center', marginTop: 30 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: '#E7E8F3' },
+  dir: { color: '#111827', fontWeight: '700' },
+  meta: { color: '#6B7280', fontSize: 12, marginTop: 2 },
+  link: { color: '#4F46E5', textAlign: 'center', marginTop: 8 },
 });

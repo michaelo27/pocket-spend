@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
   btn: { borderWidth: 2, borderRadius: 14, overflow: 'hidden', marginVertical: 8, minHeight: 52, justifyContent: 'center' },
   fillWrap: { paddingVertical: 14, paddingHorizontal: 16, justifyContent: 'center' },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.35 },
-  text: { color: '#f9fafb', fontWeight: '800', textAlign: 'center', fontSize: 16 },
-  alt: { color: '#9ca3af', fontSize: 12, textAlign: 'center', marginBottom: 8 },
+  text: { color: '#111827', fontWeight: '800', textAlign: 'center', fontSize: 16 },
+  alt: { color: '#6B7280', fontSize: 12, textAlign: 'center', marginBottom: 8 },
 });

@@ -54,16 +54,16 @@ export function Alerts({ walletAddress, onOpen, onBack }: { walletAddress: strin
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0b1220', padding: 16 },
-  title: { color: '#f9fafb', fontSize: 24, fontWeight: '800', marginBottom: 8 },
-  error: { color: '#fca5a5' },
-  empty: { color: '#9ca3af', textAlign: 'center', marginTop: 30 },
-  card: { backgroundColor: '#111827', borderRadius: 12, padding: 12, marginBottom: 10 },
+  root: { flex: 1, backgroundColor: '#F5F6FC', padding: 16 },
+  title: { color: '#111827', fontSize: 24, fontWeight: '800', marginBottom: 8 },
+  error: { color: '#B91C1C' },
+  empty: { color: '#6B7280', textAlign: 'center', marginTop: 30 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: '#E7E8F3' },
   cardMuted: { opacity: 0.55 },
-  sev: { color: '#fdba74', fontSize: 11, fontWeight: '700' },
-  name: { color: '#f9fafb', fontWeight: '700', fontSize: 16, marginTop: 2 },
-  summary: { color: '#d1d5db', marginTop: 4, fontSize: 13 },
-  time: { color: '#6b7280', fontSize: 11, marginTop: 6 },
-  ignore: { color: '#9ca3af', fontSize: 12, marginTop: 8, textAlign: 'right' },
-  link: { color: '#60a5fa', textAlign: 'center', marginTop: 8 },
+  sev: { color: '#B45309', fontSize: 11, fontWeight: '700' },
+  name: { color: '#111827', fontWeight: '700', fontSize: 16, marginTop: 2 },
+  summary: { color: '#4B5563', marginTop: 4, fontSize: 13 },
+  time: { color: '#9CA3AF', fontSize: 11, marginTop: 6 },
+  ignore: { color: '#6B7280', fontSize: 12, marginTop: 8, textAlign: 'right' },
+  link: { color: '#4F46E5', textAlign: 'center', marginTop: 8 },
 });

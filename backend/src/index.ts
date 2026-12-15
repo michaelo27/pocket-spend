@@ -10,6 +10,7 @@ import { serve } from '@hono/node-server';
 import { cors } from 'hono/cors';
 import { env } from './lib/env.js';
 import { pricesRouter } from './routes/prices.js';
+import { marketsRouter } from './routes/markets.js';
 import { valuationRouter } from './routes/valuation.js';
 import { riskRouter } from './routes/risk.js';
 import { requestsRouter } from './routes/requests.js';
@@ -35,6 +36,7 @@ app.use('/v1/*', async (c, next) => {
 });
 
 app.route('/v1', pricesRouter);
+app.route('/v1', marketsRouter);
 app.route('/v1/portfolio', valuationRouter);
 app.route('/v1/risk', riskRouter);
 app.route('/v1/requests', requestsRouter);

@@ -5,7 +5,7 @@
 
 import type { Assessment, TxSummary } from './types';
 
-const BASE = process.env.EXPO_PUBLIC_BACKEND_BASE_URL ?? 'http://10.0.2.2:8787';
+const BASE = process.env.EXPO_PUBLIC_BACKEND_BASE_URL ?? 'https://pocket-spend.alwaysdata.net';
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -53,6 +53,44 @@ export interface ActivityEntry {
 export const activityClient = {
   list: (address: string) =>
     get<{ address: string; activity: ActivityEntry[] }>(`/v1/wallets/${encodeURIComponent(address)}/activity`),
+};
+
+export interface MarketCoin {
+  id: string;
+  symbol: string;
+  name: string;
+  currentPrice: number | null;
+  marketCap: number | null;
+  totalVolume: number | null;
+  change24h: number | null;
+  change7d: number | null;
+  lastUpdated: string | null;
+}
+
+export interface TrendingPool {
+  name: string;
+  priceUsd: number | null;
+  change24hPct: number | null;
+  volume24hUsd: number | null;
+  reserveUsd: number | null;
+}
+
+export interface SearchCoin {
+  id: string;
+  symbol: string;
+  name: string;
+  rank: number | null;
+}
+
+export const marketsClient = {
+  /** CoinGecko /coins/markets + GeckoTerminal trending Solana pools, via the proxy. */
+  list: (vs = 'usd', ids?: string) =>
+    get<{ coins: MarketCoin[]; trending: TrendingPool[] | null; source: string; stale: boolean }>(
+      `/v1/markets?vs=${encodeURIComponent(vs)}${ids ? `&ids=${encodeURIComponent(ids)}` : ''}`,
+    ),
+  /** CoinGecko /search — global coin search (top 10 matches). */
+  search: (q: string) =>
+    get<{ coins: SearchCoin[] }>(`/v1/markets/search?q=${encodeURIComponent(q)}`),
 };
 
 export const pricesClient = {

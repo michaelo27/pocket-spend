@@ -25,7 +25,7 @@ export function CriticalOverride({ onOverride }: { onOverride: () => void }) {
         onChangeText={setTyped}
         autoCapitalize="characters"
         placeholder={PHRASE}
-        placeholderTextColor="#7f1d1d"
+        placeholderTextColor="#9CA3AF"
         accessibilityLabel="Type the override phrase"
       />
       {ok && <HoldToConfirm label="Hold 10 seconds to override" seconds={10} color="#ef4444" onConfirm={onOverride} />}
@@ -35,10 +35,10 @@ export function CriticalOverride({ onOverride }: { onOverride: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: '#450a0a', borderRadius: 14, padding: 16, marginTop: 12, borderWidth: 1.5, borderColor: '#ef4444' },
-  title: { color: '#fecaca', fontWeight: '800', fontSize: 17 },
-  body: { color: '#fecaca', marginTop: 6, fontSize: 14 },
-  advanced: { color: '#fca5a5', marginTop: 10, fontSize: 12 },
-  input: { backgroundColor: '#1f0a0a', color: '#fecaca', borderRadius: 10, padding: 12, marginTop: 8, fontSize: 15 },
-  hint: { color: '#fca5a5', fontSize: 11, marginTop: 6 },
+  box: { backgroundColor: '#FEF2F2', borderRadius: 14, padding: 16, marginTop: 12, borderWidth: 1.5, borderColor: '#ef4444' },
+  title: { color: '#991B1B', fontWeight: '800', fontSize: 17 },
+  body: { color: '#991B1B', marginTop: 6, fontSize: 14 },
+  advanced: { color: '#B91C1C', marginTop: 10, fontSize: 12 },
+  input: { backgroundColor: '#FFFFFF', color: '#991B1B', borderRadius: 10, padding: 12, marginTop: 8, fontSize: 15 },
+  hint: { color: '#B91C1C', fontSize: 11, marginTop: 6 },
 });

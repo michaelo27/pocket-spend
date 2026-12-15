@@ -1,11 +1,11 @@
 /**
- * Dashboard (§3F). Top→bottom: header, hero card, action row,
- * alerts strip, holdings, recent activity, footer attribution.
- * Fiat-first, hide-chain, privacy by default.
+ * Dashboard (§3F). Fiat-first, privacy by default.
+ * Indigo-on-white refresh: card layout, hero balance, quick actions, holdings + activity cards.
  */
 
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, TextInput, StatusBar } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { valuationClient, monitorClient, activityClient } from '../lib/api';
 import type { ActivityEntry } from '../lib/api';
 import type { Route } from '../lib/deeplinks';
@@ -50,6 +50,24 @@ async function fetchHoldings(owner: string): Promise<OnchainHolding[]> {
   return out;
 }
 
+const C = {
+  bg: '#F5F6FC',
+  card: '#FFFFFF',
+  border: '#E7E8F3',
+  ink: '#111827',
+  sub: '#6B7280',
+  faint: '#9CA3AF',
+  indigo: '#4F46E5',
+  indigoDark: '#4338CA',
+  indigoSoft: '#EEF0FF',
+  ok: '#10B981',
+  warnBg: '#FFFBEB',
+  warnBorder: '#FDE68A',
+  warnText: '#92400E',
+  dangerBg: '#FEF2F2',
+  dangerText: '#B91C1C',
+};
+
 export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletAddress: string | null; fiat?: string; onNavigate?: (r: Route) => void }) {
   const [total, setTotal] = useState<string | null>(null);
   const [available, setAvailable] = useState<string | null>(null);
@@ -58,13 +76,13 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
   const [alerts, setAlerts] = useState<{ id: string; title: string }[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     if (!walletAddress) return;
     try {
       setError(null);
-      // Holdings are read on-chain (SOL + SPL token accounts) via devnet RPC; valuation via backend proxy.
       const onchain = await fetchHoldings(walletAddress);
       const v = (await valuationClient.value(fiat, onchain)) as { totalFiat: string; availableFiat: string; holdings: Holding[] };
       setTotal(v.totalFiat);
@@ -76,7 +94,7 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
         const act = await activityClient.list(walletAddress);
         setActivity((act?.activity ?? []).slice(0, 5));
       } catch {
-        setActivity([]); // activity is best-effort; never block the dashboard
+        setActivity([]);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load. Check connection and retry.');
@@ -85,42 +103,92 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
 
   useEffect(() => { void load(); }, [walletAddress, fiat]);
 
+  const copyAddr = async () => {
+    if (!walletAddress) return;
+    await Clipboard.setStringAsync(walletAddress);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
   const money = (v: string | null) => (hidden || v == null ? '••••' : `${fiat === 'NGN' ? '₦' : fiat === 'EUR' ? '€' : '$'}${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
   return (
     <ScrollView
       style={styles.root}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={C.indigo} />}
     >
-      <View style={styles.header}>
-        <Text style={styles.addr}>{walletAddress ? `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}` : 'Not connected'}</Text>
-        <Text style={styles.devnet}>DEVNET</Text>
-        <TouchableOpacity onPress={() => setHidden(!hidden)} accessibilityLabel="Toggle hide balance">
-          <Text style={styles.eye}>{hidden ? '👁‍🗨' : '👁'}</Text>
+      <StatusBar barStyle="dark-content" />
+
+      {/* Top bar: app mark + network pill + settings */}
+      <View style={styles.topBar}>
+        <View style={styles.mark}><Text style={styles.markText}>PS</Text></View>
+        <View>
+          <Text style={styles.appName}>Pocket Spend</Text>
+          <View style={styles.pillRow}>
+            <View style={styles.devnetPill}><Text style={styles.devnetText}>DEVNET</Text></View>
+          </View>
+        </View>
+        <TouchableOpacity style={styles.settingsBtn} onPress={() => onNavigate?.({ name: 'settings' })} accessibilityRole="button" accessibilityLabel="Settings">
+          <Text style={styles.settingsGlyph}>⚙</Text>
         </TouchableOpacity>
       </View>
 
+      {/* Wallet address card with selectable full address (long-press to copy) */}
+      <View style={styles.addrCard}>
+        <View style={styles.addrRow}>
+          <View style={styles.addrBlock}>
+            <Text style={styles.addrLabel}>CONNECTED WALLET</Text>
+            <TextInput
+              style={styles.addrText}
+              value={walletAddress ?? 'Not connected'}
+              editable={false}
+              selectable
+              multiline
+              numberOfLines={2}
+            />
+            {copied && <Text style={styles.copiedChip}>Copied ✓</Text>}
+          </View>
+          <TouchableOpacity style={styles.copyBtn} onPress={copyAddr} accessibilityRole="button" accessibilityLabel="Copy wallet address">
+            <Text style={styles.copyGlyph}>{copied ? '✓' : '⧉'}</Text>
+            <Text style={styles.copyText}>{copied ? 'Copied' : 'Copy'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.eyeBtn} onPress={() => setHidden(!hidden)} accessibilityLabel="Toggle hide balance">
+            <Text style={styles.eye}>{hidden ? '🙈' : '👁'}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Hero balance card */}
       <View style={styles.hero}>
+        <Text style={styles.heroLabel}>TOTAL BALANCE</Text>
         <Text style={styles.heroTotal}>{money(total)}</Text>
-        <Text style={styles.heroAvail}>Available to spend: {money(available)}</Text>
-        <Text style={styles.updated}>Updated just now · Data by CoinGecko</Text>
+        <View style={styles.heroDivider} />
+        <View style={styles.heroBottom}>
+          <View>
+            <Text style={styles.heroAvailLabel}>Available to spend</Text>
+            <Text style={styles.heroAvail}>{money(available)}</Text>
+          </View>
+          <TouchableOpacity style={styles.heroRefresh} onPress={() => { void load(); }} accessibilityLabel="Refresh">
+            <Text style={styles.heroRefreshText}>↻ Refresh</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+      <Text style={styles.updated}>Updated just now · Data by CoinGecko</Text>
 
+      {/* Quick actions */}
       <View style={styles.actions}>
-        <TouchableOpacity onPress={() => onNavigate?.({ name: 'pay' })} accessibilityRole="button" accessibilityLabel="Pay">
-          <Text style={styles.action}>Pay</Text>
+        <TouchableOpacity style={[styles.action, styles.actionPrimary]} onPress={() => onNavigate?.({ name: 'pay' })} accessibilityRole="button" accessibilityLabel="Pay">
+          <Text style={styles.actionPrimaryText}>Pay</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => onNavigate?.({ name: 'requestNew' })} accessibilityRole="button" accessibilityLabel="Request payment">
-          <Text style={styles.action}>Request</Text>
+        <TouchableOpacity style={[styles.action]} onPress={() => onNavigate?.({ name: 'requestNew' })} accessibilityRole="button" accessibilityLabel="Request payment">
+          <Text style={styles.actionText}>Request</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => { void load(); }} accessibilityRole="button" accessibilityLabel="Refresh">
-          <Text style={styles.action}>Refresh</Text>
+        <TouchableOpacity style={styles.action} onPress={() => onNavigate?.({ name: 'history' })} accessibilityRole="button" accessibilityLabel="History">
+          <Text style={styles.actionText}>History</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => onNavigate?.({ name: 'history' })} accessibilityRole="button" accessibilityLabel="History">
-          <Text style={styles.action}>History</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => onNavigate?.({ name: 'settings' })} accessibilityRole="button" accessibilityLabel="Settings">
-          <Text style={styles.action}>Settings</Text>
+        <TouchableOpacity style={styles.action} onPress={() => onNavigate?.({ name: 'markets' })} accessibilityRole="button" accessibilityLabel="Markets">
+          <Text style={styles.actionText}>Markets</Text>
         </TouchableOpacity>
       </View>
 
@@ -130,33 +198,50 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
         </TouchableOpacity>
       )}
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <View style={styles.errorCard}><Text style={styles.error}>{error}</Text></View>}
 
+      {/* Holdings card */}
       <Text style={styles.section}>Holdings</Text>
-      {holdings.length === 0 && <Text style={styles.empty}>Receive tokens to get started</Text>}
-      {holdings.map((h) => (
-        <View key={h.mint} style={styles.row}>
-          <Text style={styles.sym}>{h.symbol ?? h.mint.slice(0, 4)}</Text>
-          <Text style={styles.bal}>{h.units.toFixed(4)}</Text>
-          <Text style={styles.val}>{money(h.valueFiat)}</Text>
-          {h.quarantined && <Text style={styles.badge}>Quarantined</Text>}
-          {!h.priced && <Text style={styles.badge}>No price</Text>}
-        </View>
-      ))}
+      <View style={styles.card}>
+        {holdings.length === 0 && <Text style={styles.empty}>Receive tokens to get started</Text>}
+        {holdings.map((h, i) => (
+          <View key={h.mint} style={[styles.row, i > 0 && styles.rowBorder]}>
+            <View style={styles.symTile}><Text style={styles.symTileText}>{(h.symbol ?? h.mint.slice(0, 4)).slice(0, 3).toUpperCase()}</Text></View>
+            <View style={styles.rowMid}>
+              <Text style={styles.sym}>{h.symbol ?? h.mint.slice(0, 4)}</Text>
+              {(h.quarantined || !h.priced) && (
+                <Text style={styles.badge}>{h.quarantined ? 'Quarantined' : 'No price'}</Text>
+              )}
+            </View>
+            <View style={styles.rowRight}>
+              <Text style={styles.val}>{money(h.valueFiat)}</Text>
+              <Text style={styles.bal}>{h.units.toFixed(4)}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
 
+      {/* Activity card */}
       <Text style={styles.section}>Recent activity</Text>
-      {activity.length === 0 && <Text style={styles.empty}>No activity yet</Text>}
-      {activity.map((t) => (
-        <View key={t.id} style={styles.actRow}>
-          <Text style={styles.actDir}>{t.direction === 'received' ? '↓ Received' : '↑ Sent'}{t.fiatAmount ? ` · ${money(t.fiatAmount)}` : ''}</Text>
-          <Text style={styles.actMeta}>{[t.tokenAmount && t.tokenSymbol ? `${t.tokenAmount} ${t.tokenSymbol}` : null, new Date(t.createdAt).toLocaleString()].filter(Boolean).join(' · ')}</Text>
-        </View>
-      ))}
-      {activity.length > 0 && (
-        <TouchableOpacity onPress={() => onNavigate?.({ name: 'history' })} accessibilityRole="button" accessibilityLabel="View all activity">
-          <Text style={styles.seeAll}>See all →</Text>
-        </TouchableOpacity>
-      )}
+      <View style={styles.card}>
+        {activity.length === 0 && <Text style={styles.empty}>No activity yet</Text>}
+        {activity.map((t, i) => (
+          <View key={t.id} style={[styles.row, i > 0 && styles.rowBorder]}>
+            <View style={[styles.dirTile, t.direction === 'received' ? styles.dirIn : styles.dirOut]}>
+              <Text style={styles.dirGlyph}>{t.direction === 'received' ? '↓' : '↑'}</Text>
+            </View>
+            <View style={styles.rowMid}>
+              <Text style={styles.actDir}>{t.direction === 'received' ? 'Received' : 'Sent'}{t.fiatAmount ? ` · ${money(t.fiatAmount)}` : ''}</Text>
+              <Text style={styles.actMeta}>{[t.tokenAmount && t.tokenSymbol ? `${t.tokenAmount} ${t.tokenSymbol}` : null, new Date(t.createdAt).toLocaleString()].filter(Boolean).join(' · ')}</Text>
+            </View>
+          </View>
+        ))}
+        {activity.length > 0 && (
+          <TouchableOpacity onPress={() => onNavigate?.({ name: 'history' })} accessibilityRole="button" accessibilityLabel="View all activity">
+            <Text style={styles.seeAll}>See all activity →</Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       <Text style={styles.footer}>Data by CoinGecko · Pocket Spend security checks are heuristics, not a security audit.</Text>
     </ScrollView>
@@ -164,30 +249,74 @@ export function Dashboard({ walletAddress, fiat = 'USD', onNavigate }: { walletA
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0b1220', padding: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  addr: { color: '#f9fafb', fontWeight: '600' },
-  devnet: { color: '#f59e0b', borderWidth: 1, borderColor: '#f59e0b', borderRadius: 6, paddingHorizontal: 6, fontSize: 11, fontWeight: '700' },
-  eye: { fontSize: 20, marginLeft: 'auto' },
-  hero: { backgroundColor: '#111827', borderRadius: 16, padding: 20, marginBottom: 12 },
-  heroTotal: { color: '#f9fafb', fontSize: 44, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  heroAvail: { color: '#d1d5db', fontSize: 15, marginTop: 4 },
-  updated: { color: '#9ca3af', fontSize: 12, marginTop: 8 },
-  actions: { flexDirection: 'row', gap: 12, marginBottom: 12 },
-  action: { backgroundColor: '#1f2937', color: '#f9fafb', padding: 14, borderRadius: 12, fontWeight: '700', minWidth: 90, textAlign: 'center' },
-  alertStrip: { backgroundColor: '#451a03', borderRadius: 12, padding: 12, marginBottom: 12 },
-  alertText: { color: '#fdba74', fontWeight: '600' },
-  error: { color: '#fca5a5', marginBottom: 8 },
-  section: { color: '#f9fafb', fontWeight: '700', fontSize: 17, marginTop: 12, marginBottom: 6 },
-  empty: { color: '#9ca3af', fontSize: 14 },
-  actRow: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#1f2937' },
-  actDir: { color: '#f9fafb', fontWeight: '700' },
-  actMeta: { color: '#9ca3af', fontSize: 12, marginTop: 2 },
-  seeAll: { color: '#60a5fa', marginTop: 6, textAlign: 'right' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#1f2937' },
-  sym: { color: '#f9fafb', fontWeight: '700', width: 70 },
-  bal: { color: '#d1d5db', flex: 1, fontVariant: ['tabular-nums'] },
-  val: { color: '#f9fafb', fontWeight: '600', fontVariant: ['tabular-nums'] },
-  badge: { color: '#fbbf24', fontSize: 11, borderWidth: 1, borderColor: '#fbbf24', borderRadius: 6, paddingHorizontal: 5 },
-  footer: { color: '#6b7280', fontSize: 11, marginTop: 20, textAlign: 'center' },
+  root: { flex: 1, backgroundColor: C.bg },
+  content: { padding: 18, paddingBottom: 32 },
+
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14, marginTop: 4 },
+  mark: { width: 40, height: 40, borderRadius: 12, backgroundColor: C.indigo, alignItems: 'center', justifyContent: 'center', shadowColor: C.indigo, shadowOpacity: 0.35, shadowRadius: 8, elevation: 3 },
+  markText: { color: '#fff', fontWeight: '900', fontSize: 15, letterSpacing: 0.5 },
+  appName: { color: C.ink, fontSize: 17, fontWeight: '800' },
+  pillRow: { flexDirection: 'row', marginTop: 2 },
+  devnetPill: { backgroundColor: '#FEF3C7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
+  devnetText: { color: '#92400E', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  settingsBtn: { marginLeft: 'auto', width: 38, height: 38, borderRadius: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+  settingsGlyph: { fontSize: 17, color: C.ink },
+
+  addrCard: { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 12, marginBottom: 12, shadowColor: '#1e1b4b', shadowOpacity: 0.06, shadowRadius: 6, elevation: 1 },
+  addrRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  addrBlock: { flex: 1 },
+  addrLabel: { color: C.faint, fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginBottom: 4 },
+  addrText: { color: C.ink, fontSize: 12, fontWeight: '600', padding: 0, fontVariant: ['tabular-nums'], lineHeight: 17 },
+  copiedChip: { color: '#047857', backgroundColor: '#ECFDF5', alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, fontSize: 10, fontWeight: '800', marginTop: 6 },
+  copyBtn: { backgroundColor: '#EEF0FF', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', minWidth: 52 },
+  copyGlyph: { color: '#4F46E5', fontSize: 17, fontWeight: '700', lineHeight: 20 },
+  copyText: { color: '#4F46E5', fontSize: 9, fontWeight: '800', letterSpacing: 0.5, marginTop: 1 },
+  eyeBtn: { padding: 8 },
+  eye: { fontSize: 18 },
+
+  hero: { backgroundColor: C.indigo, borderRadius: 22, padding: 20, shadowColor: C.indigo, shadowOpacity: 0.4, shadowRadius: 16, elevation: 6 },
+  heroLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  heroTotal: { color: '#fff', fontSize: 40, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 6 },
+  heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.22)', marginVertical: 14 },
+  heroBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heroAvailLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  heroAvail: { color: '#fff', fontSize: 17, fontWeight: '800', marginTop: 3, fontVariant: ['tabular-nums'] },
+  heroRefresh: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  heroRefreshText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  updated: { color: C.faint, fontSize: 11, marginTop: 8, marginBottom: 14, textAlign: 'center' },
+
+  actions: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  action: { flex: 1, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, paddingVertical: 15, borderRadius: 16, alignItems: 'center' },
+  actionText: { color: C.ink, fontWeight: '800', fontSize: 14 },
+  actionPrimary: { backgroundColor: C.indigo, borderColor: C.indigo },
+  actionPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+
+  alertStrip: { backgroundColor: C.warnBg, borderWidth: 1, borderColor: C.warnBorder, borderRadius: 16, padding: 14, marginBottom: 14 },
+  alertText: { color: C.warnText, fontWeight: '700', fontSize: 13 },
+  errorCard: { backgroundColor: C.dangerBg, borderRadius: 16, padding: 14, marginBottom: 14 },
+  error: { color: C.dangerText, fontWeight: '600', fontSize: 13 },
+
+  section: { color: C.sub, fontWeight: '800', fontSize: 12, letterSpacing: 1.1, textTransform: 'uppercase', marginTop: 6, marginBottom: 8 },
+  card: { backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 16, shadowColor: '#1e1b4b', shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
+  empty: { color: C.faint, fontSize: 13, textAlign: 'center', paddingVertical: 22 },
+
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: C.border },
+  symTile: { width: 40, height: 40, borderRadius: 12, backgroundColor: C.indigoSoft, alignItems: 'center', justifyContent: 'center' },
+  symTileText: { color: C.indigoDark, fontWeight: '800', fontSize: 12 },
+  rowMid: { flex: 1, gap: 4 },
+  sym: { color: C.ink, fontWeight: '800', fontSize: 15 },
+  bal: { color: C.sub, fontSize: 11, fontVariant: ['tabular-nums'] },
+  rowRight: { alignItems: 'flex-end', gap: 2 },
+  val: { color: C.ink, fontWeight: '800', fontVariant: ['tabular-nums'], fontSize: 15 },
+  badge: { color: '#B45309', fontSize: 10, fontWeight: '800', backgroundColor: '#FEF3C7', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, alignSelf: 'flex-start' },
+
+  dirTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  dirIn: { backgroundColor: '#ECFDF5' },
+  dirOut: { backgroundColor: '#FFF7ED' },
+  dirGlyph: { fontSize: 17, fontWeight: '900', color: C.ink },
+  actDir: { color: C.ink, fontWeight: '800', fontSize: 14 },
+  actMeta: { color: C.sub, fontSize: 11, marginTop: 2 },
+  seeAll: { color: C.indigo, fontWeight: '800', fontSize: 13, textAlign: 'center', paddingVertical: 12 },
+  footer: { color: C.faint, fontSize: 10, marginTop: 4, textAlign: 'center' },
 });

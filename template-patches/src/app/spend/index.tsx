@@ -29,6 +29,7 @@ import { AlertDetail } from '../../screens/AlertDetail';
 import { RevokeReview } from '../../screens/RevokeReview';
 import { Settings } from '../../screens/Settings';
 import { History } from '../../screens/History';
+import { Markets } from '../../screens/Markets';
 
 export default function SpendScreen() {
   const wallet = useMobileWallet();
@@ -88,7 +89,7 @@ export default function SpendScreen() {
   if (!address) {
     return (
       <SafeAreaView style={styles.root}>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle="dark-content" />
         <View style={styles.connect}>
           <Text style={styles.logo}>Pocket Spend</Text>
           <Text style={styles.tag}>Your crypto spending balance, protected.</Text>
@@ -105,7 +106,7 @@ export default function SpendScreen() {
 
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
       {route.name === 'dashboard' && <Dashboard walletAddress={address} fiat="USD" onNavigate={navigate as never} />}
 
       {route.name === 'pay' && (
@@ -152,24 +153,25 @@ export default function SpendScreen() {
       )}
       {route.name === 'settings' && <Settings onBack={back} onDisconnect={disconnect} />}
       {route.name === 'history' && <History walletAddress={address} cluster="devnet" onBack={back} />}
+      {route.name === 'markets' && <Markets onBack={back} />}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0b1220' },
-  connect: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  logo: { color: '#f9fafb', fontSize: 34, fontWeight: '800' },
-  tag: { color: '#d1d5db', fontSize: 16, marginTop: 6, textAlign: 'center' },
-  devnet: { borderWidth: 1, borderColor: '#f59e0b', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, marginTop: 12 },
-  devnetText: { color: '#f59e0b', fontWeight: '700', fontSize: 12 },
-  cta: { backgroundColor: '#22c55e', borderRadius: 14, paddingVertical: 16, paddingHorizontal: 42, marginTop: 26, minHeight: 48 },
-  ctaText: { color: '#052012', fontWeight: '800', fontSize: 17 },
-  devLink: { color: '#9ca3af', fontSize: 13, textAlign: 'center', marginTop: 14 },
-  error: { color: '#fca5a5', marginTop: 14, textAlign: 'center' },
-  foot: { color: '#6b7280', fontSize: 11, marginTop: 26, textAlign: 'center' },
+  root: { flex: 1, backgroundColor: '#F5F6FC' },
+  connect: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
+  logo: { color: '#111827', fontSize: 34, fontWeight: '900', letterSpacing: -0.5 },
+  tag: { color: '#6B7280', fontSize: 15, marginTop: 8, textAlign: 'center', lineHeight: 21 },
+  devnet: { backgroundColor: '#FEF3C7', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 14 },
+  devnetText: { color: '#92400E', fontWeight: '800', fontSize: 11, letterSpacing: 1 },
+  cta: { backgroundColor: '#4F46E5', borderRadius: 18, paddingVertical: 17, paddingHorizontal: 44, marginTop: 28, minHeight: 52, alignItems: 'center', shadowColor: '#4F46E5', shadowOpacity: 0.4, shadowRadius: 14, elevation: 4 },
+  ctaText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  devLink: { color: '#4F46E5', fontSize: 13, textAlign: 'center', marginTop: 16, fontWeight: '700' },
+  error: { color: '#B91C1C', marginTop: 14, textAlign: 'center', fontWeight: '600' },
+  foot: { color: '#9CA3AF', fontSize: 10, marginTop: 28, textAlign: 'center', lineHeight: 16 },
   pad: { flex: 1, padding: 20, justifyContent: 'center' },
-  title: { color: '#f9fafb', fontSize: 24, fontWeight: '800', marginBottom: 8 },
-  meta: { color: '#9ca3af', marginBottom: 10 },
-  input: { backgroundColor: '#111827', color: '#f9fafb', borderRadius: 12, padding: 14, fontSize: 14 },
+  title: { color: '#111827', fontSize: 24, fontWeight: '900', marginBottom: 8 },
+  meta: { color: '#6B7280', marginBottom: 12 },
+  input: { backgroundColor: '#FFFFFF', color: '#111827', borderRadius: 14, borderWidth: 1, borderColor: '#E7E8F3', padding: 15, fontSize: 14 },
 });

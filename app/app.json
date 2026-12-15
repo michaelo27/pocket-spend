@@ -14,7 +14,7 @@
     "plugins": ["expo-secure-store"],
     "extra": {
       "solanaCluster": "devnet",
-      "backendBaseUrl": "http://10.0.2.2:8787"
+      "backendBaseUrl": "https://pocket-spend.alwaysdata.net"
     }
   }
 }
